@@ -67,7 +67,7 @@ public sealed class AddBookManuallyHandler
         var id = Guid.NewGuid();
         var isbn = Isbn.CreateManual(id);
 
-// collison means uniqueness checking 
+        // collison means uniqueness checking 
         var collision = await _repo.FindByIsbnAsync(isbn.Value, ct);
         if (collision is not null)
             return Result.Failure<Guid>("Internal ID collision — please try again.");
