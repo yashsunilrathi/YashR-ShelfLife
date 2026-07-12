@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using ShelfLife.Lending.Application;
 using ShelfLife.Lending.Domain;
 
@@ -19,6 +20,9 @@ public static class LendingModule
         services.AddScoped<BorrowBookHandler>();
         services.AddScoped<ReturnBookHandler>();
         services.AddScoped<PlaceHoldHandler>();
+        services.AddScoped<ProcessHoldQueueHandler>();
+        services.AddScoped<ExpireReadyHoldsHandler>();
+        services.AddHostedService<HoldExpiryWorker>();
         services.AddScoped<ILoansReadModel, LoansReadModel>();
         services.AddScoped<GetLoansHandler>();
         services.AddScoped<IHoldsReadModel, HoldsReadModel>();

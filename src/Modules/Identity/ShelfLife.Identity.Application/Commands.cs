@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using ShelfLife.Identity.Domain;
 using ShelfLife.SharedKernel;
 
@@ -22,6 +23,15 @@ public sealed class RegisterMemberHandler
 
     public async Task<Result<Guid>> HandleAsync(RegisterMemberCommand cmd, CancellationToken ct = default)
     {
+        if (cmd.FullName is null || cmd.FullName.Trim().Length < 2)
+            return Result.Failure<Guid>("Name must be at least 2 characters.");
+
+        if (!MailAddress.TryCreate(cmd.Email, out var parsed) || parsed.Address != cmd.Email)
+            return Result.Failure<Guid>("A valid email address is required.");
+
+        if (cmd.Password is null || cmd.Password.Length < 8)
+            return Result.Failure<Guid>("Password must be at least 8 characters.");
+
         var existing = await _members.FindByEmailAsync(cmd.Email, ct);
         if (existing is not null)
             return Result.Failure<Guid>("Email already registered.");

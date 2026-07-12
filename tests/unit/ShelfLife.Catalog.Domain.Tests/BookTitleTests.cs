@@ -62,6 +62,77 @@ public sealed class BookTitleTests
         act.Should().Throw<InvalidOperationException>();
     }
 
+    // ── Copy reservation (hold fulfillment) ──────────────────────────────────
+
+    [Fact]
+    public void ReserveCopy_MarksCopyReservedAndRemovesItFromAvailability()
+    {
+        var book = CreateBook();
+        book.AddCopy(Guid.NewGuid(), CopyBarcode.Create("BC-001"));
+
+        var reserved = book.ReserveCopy();
+
+        reserved.Should().NotBeNull();
+        reserved!.Status.Should().Be(CopyStatus.Reserved);
+        book.HasAvailableCopy().Should().BeFalse();
+        book.GetAvailableCopy().Should().BeNull();
+    }
+
+    [Fact]
+    public void ReserveCopy_WhenNoAvailableCopy_ReturnsNull()
+    {
+        var book = CreateBook(); // no copies added
+        book.ReserveCopy().Should().BeNull();
+    }
+
+    [Fact]
+    public void GetAvailableCopy_ExcludesReservedCopies()
+    {
+        var book = CreateBook();
+        book.AddCopy(Guid.NewGuid(), CopyBarcode.Create("BC-001"));
+        book.AddCopy(Guid.NewGuid(), CopyBarcode.Create("BC-002"));
+
+        book.ReserveCopy(); // reserve one of the two
+
+        book.Copies.Count(c => c.Status == CopyStatus.Available).Should().Be(1);
+        book.Copies.Count(c => c.Status == CopyStatus.Reserved).Should().Be(1);
+        book.GetAvailableCopy()!.Status.Should().Be(CopyStatus.Available);
+    }
+
+    [Fact]
+    public void ReleaseReservedCopy_ReturnsReservedCopyToAvailable()
+    {
+        var book = CreateBook();
+        book.AddCopy(Guid.NewGuid(), CopyBarcode.Create("BC-001"));
+        book.ReserveCopy();
+
+        book.ReleaseReservedCopy().Should().BeTrue();
+
+        book.HasAvailableCopy().Should().BeTrue();
+        book.GetReservedCopy().Should().BeNull();
+    }
+
+    [Fact]
+    public void ReleaseReservedCopy_WhenNoneReserved_ReturnsFalse()
+    {
+        var book = CreateBook();
+        book.AddCopy(Guid.NewGuid(), CopyBarcode.Create("BC-001"));
+        book.ReleaseReservedCopy().Should().BeFalse();
+    }
+
+    [Fact]
+    public void LoanCopy_ReservedCopy_TransitionsToOnLoan()
+    {
+        // A reserved copy can be loaned (to fulfil the hold it was held for).
+        var book = CreateBook();
+        var copy = book.AddCopy(Guid.NewGuid(), CopyBarcode.Create("BC-001"));
+        book.ReserveCopy();
+
+        book.LoanCopy(copy.Id, Guid.NewGuid());
+
+        book.Copies.Single().Status.Should().Be(CopyStatus.OnLoan);
+    }
+
     [Fact]
     public void Isbn_InvalidFormat_Throws()
     {

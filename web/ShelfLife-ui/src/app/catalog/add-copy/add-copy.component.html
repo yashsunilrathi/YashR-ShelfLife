@@ -11,6 +11,14 @@
   </div>
 }
 
+@if (prefilledTitle()) {
+  <div class="info-banner" style="margin-bottom:16px">
+    <mat-icon>menu_book</mat-icon>
+    <span>Adding a copy to <strong>{{ prefilledTitle() }}</strong>.
+      The Book Title ID is filled in for you &mdash; just enter or scan the barcode below.</span>
+  </div>
+}
+
 <mat-card class="form-card">
   <mat-card-header>
     <mat-card-title>

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ShelfLife.Catalog.Application;
 using ShelfLife.Infrastructure.Messaging;
+using ShelfLife.Infrastructure.Outbox;
 using Testcontainers.MsSql;
 
 namespace ShelfLife.Api.IntegrationTests.Fixtures;
@@ -71,6 +72,18 @@ public sealed class ShelfLifeApiFactory : WebApplicationFactory<Program>, IAsync
             // Replace ISBN enrichment to avoid network calls to Open Library
             services.RemoveAll<IIsbnEnrichmentService>();
             services.AddScoped<IIsbnEnrichmentService, FakeIsbnEnrichmentService>();
+
+            // Drop the background outbox relay worker. In tests it publishes via the no-op
+            // NullMessagePublisher and no test asserts its effects, but its 5-second poll
+            // continuously processes the shared OutboxMessages table and races with
+            // OutboxRelayWorkerTests, which drive that table with their own processor.
+            // Removing it makes those tests deterministic without changing product behavior.
+            foreach (var relay in services
+                .Where(d => d.ImplementationType == typeof(OutboxRelayWorker))
+                .ToList())
+            {
+                services.Remove(relay);
+            }
         });
     }
 }

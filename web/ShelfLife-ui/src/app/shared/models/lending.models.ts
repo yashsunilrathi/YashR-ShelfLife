@@ -10,6 +10,7 @@ export interface LoanSummaryDto {
   dueDate: string;
   status: string;
   isOverdue: boolean;
+  returnedAt: string | null;
 }
 
 export interface BorrowBookResponse {
@@ -26,6 +27,7 @@ export interface MyLoanDto {
   dueDate: string;
   status: string;
   isOverdue: boolean;
+  returnedAt: string | null;
 }
 
 export interface MyHoldDto {

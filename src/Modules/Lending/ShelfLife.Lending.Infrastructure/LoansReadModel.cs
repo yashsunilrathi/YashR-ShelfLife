@@ -146,7 +146,8 @@ public sealed class LoansReadModel : ILoansReadModel
             r.BorrowedAt,
             r.DueDate,
             r.Status,
-            r.Status == "Overdue" || (r.Status == "Active" && r.DueDate < DateTimeOffset.UtcNow)))
+            r.Status == "Overdue" || (r.Status == "Active" && r.DueDate < DateTimeOffset.UtcNow),
+            r.ReturnedAt))
             .ToList();
 
         return new PagedList<LoanSummaryDto>(items, page, pageSize, total);

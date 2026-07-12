@@ -1,6 +1,7 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -38,6 +39,8 @@ export class SearchBooksComponent implements OnInit {
   private readonly catalog = inject(CatalogService);
   private readonly lending = inject(LendingService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
 
   readonly data = signal<BookSummaryDto[]>([]);
@@ -46,6 +49,7 @@ export class SearchBooksComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly searchValue = signal('');
   readonly placingHoldFor = signal<string | null>(null);
+  readonly deletingId = signal<string | null>(null);
 
   readonly displayedColumns = ['title', 'author', 'isbn', 'availability', 'action'];
 
@@ -54,7 +58,14 @@ export class SearchBooksComponent implements OnInit {
   private currentPageSize = 20;
 
   ngOnInit(): void {
-    this.load(1, 20);
+    // Seed from the ?search= query param so the global navbar search lands here with
+    // the term applied. Re-fires if the param changes while already on this page.
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(pm => {
+        this.searchValue.set(pm.get('search') ?? '');
+        this.load(1, 20);
+      });
   }
 
   onSearchInput(value: string): void {
@@ -93,6 +104,27 @@ export class SearchBooksComponent implements OnInit {
       error: err => {
         this.placingHoldFor.set(null);
         const msg = typeof err.error === 'string' ? err.error : 'Failed to place hold.';
+        this.snackBar.open(msg, 'Dismiss', { duration: 4000 });
+      },
+    });
+  }
+
+  deleteBook(bookTitleId: string, title: string): void {
+    const confirmed = confirm(
+      `Remove "${title}" from the catalog?\n\nThe title is archived (soft-deleted) and hidden from search. ` +
+      `This is blocked if any copy is currently on loan.`);
+    if (!confirmed) return;
+
+    this.deletingId.set(bookTitleId);
+    this.catalog.deleteBook(bookTitleId).subscribe({
+      next: () => {
+        this.deletingId.set(null);
+        this.snackBar.open(`"${title}" was removed from the catalog.`, 'Dismiss', { duration: 4000 });
+        this.load(this.currentPage, this.currentPageSize);
+      },
+      error: err => {
+        this.deletingId.set(null);
+        const msg = typeof err.error === 'string' ? err.error : 'Failed to remove book.';
         this.snackBar.open(msg, 'Dismiss', { duration: 4000 });
       },
     });

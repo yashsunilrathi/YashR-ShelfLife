@@ -99,6 +99,11 @@
             <span class="role-chip" style="background:rgba(21,101,192,0.1);color:#1565c0">Active</span>
           } @else {
             <span class="role-chip" style="background:rgba(46,125,50,0.1);color:#2e7d32">Returned</span>
+            @if (row.returnedAt) {
+              <span style="font-size:12px;color:rgba(0,0,0,0.55);margin-left:6px">
+                · {{ row.returnedAt | date:'mediumDate' }}
+              </span>
+            }
           }
         </td>
       </ng-container>

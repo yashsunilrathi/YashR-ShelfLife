@@ -2,7 +2,7 @@ using ShelfLife.SharedKernel;
 
 namespace ShelfLife.Lending.Domain;
 
-public enum HoldStatus { Pending, Ready, Cancelled, Expired }
+public enum HoldStatus { Pending, Ready, Cancelled, Expired, Fulfilled }
 
 public sealed class Hold : Entity<Guid>
 {
@@ -28,4 +28,7 @@ public sealed class Hold : Entity<Guid>
     internal void Cancel() => Status = HoldStatus.Cancelled;
 
     internal void Expire() => Status = HoldStatus.Expired;
+
+    // Terminal success state: the waiting member picked up (borrowed) the reserved copy.
+    internal void Complete() => Status = HoldStatus.Fulfilled;
 }

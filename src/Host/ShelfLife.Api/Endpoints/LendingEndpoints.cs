@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using ShelfLife.Lending.Application;
 using System.Security.Claims;
 
@@ -14,10 +15,20 @@ public static class LendingEndpoints
             BorrowBookHandler handler,
             CancellationToken ct) =>
         {
-            var result = await handler.HandleAsync(new BorrowBookCommand(req.MemberId, req.BookTitleId), ct);
-            return result.IsSuccess
-                ? Results.Created($"/api/v1/lending/loans/{result.Value.LoanId}", result.Value)
-                : Results.BadRequest(result.Error);
+            try
+            {
+                var result = await handler.HandleAsync(new BorrowBookCommand(req.MemberId, req.BookTitleId), ct);
+                return result.IsSuccess
+                    ? Results.Created($"/api/v1/lending/loans/{result.Value.LoanId}", result.Value)
+                    : Results.BadRequest(result.Error);
+            }
+            catch (DbUpdateException)
+            {
+                // Unique index IX_Loans_CopyId_Active rejected a second active loan for the
+                // same copy — a concurrent borrow won the race. Surface a clean 409 so the
+                // client can retry rather than receiving an unhandled 500.
+                return Results.Conflict("That copy was just borrowed by another request. Please try again.");
+            }
         }).RequireAuthorization("Librarian");
 
         group.MapGet("/loans", async (
@@ -40,7 +51,7 @@ public static class LendingEndpoints
         {
             var result = await handler.HandleAsync(new ReturnBookCommand(loanId), ct);
             return result.IsSuccess ? Results.Ok() : Results.BadRequest(result.Error);
-        });
+        }).RequireAuthorization("Librarian");
 
         group.MapPost("/holds", async (
             [FromBody] PlaceHoldRequest req,

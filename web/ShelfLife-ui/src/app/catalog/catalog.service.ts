@@ -28,6 +28,11 @@ export class CatalogService {
     );
   }
 
+  /** DELETE /api/v1/catalog/books/{bookTitleId} — soft-deletes (archives) a title — requires Librarian role */
+  deleteBook(bookTitleId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/books/${bookTitleId}`);
+  }
+
   /** GET /api/v1/catalog/books — available to all authenticated users */
   getBooks(page = 1, pageSize = 20, search?: string): Observable<PagedList<BookSummaryDto>> {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);

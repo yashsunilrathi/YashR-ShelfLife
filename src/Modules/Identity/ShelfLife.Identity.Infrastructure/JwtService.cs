@@ -24,6 +24,7 @@ public sealed class JwtService : IJwtService
         {
             new Claim(JwtRegisteredClaimNames.Sub, member.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, member.Email),
+            new Claim("name", member.FullName),
             new Claim("role", member.Role.ToString())
         };
 

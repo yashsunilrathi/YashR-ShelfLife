@@ -36,6 +36,9 @@ namespace ShelfLife.Catalog.Infrastructure.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
                     b.Property<int>("PublicationYear")
                         .HasColumnType("int");
 
@@ -91,6 +94,8 @@ namespace ShelfLife.Catalog.Infrastructure.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OriginalMessageId");
 
                     b.ToTable("DeadLetterMessages", null, t =>
                         {
@@ -149,6 +154,12 @@ namespace ShelfLife.Catalog.Infrastructure.Migrations
                                 .ValueGeneratedOnAdd()
                                 .HasColumnType("uniqueidentifier");
 
+                            b1.Property<string>("Barcode")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)")
+                                .HasColumnName("Barcode");
+
                             b1.Property<Guid>("BookTitleId")
                                 .HasColumnType("uniqueidentifier");
 
@@ -167,37 +178,16 @@ namespace ShelfLife.Catalog.Infrastructure.Migrations
 
                             b1.HasKey("Id");
 
+                            b1.HasIndex("Barcode")
+                                .IsUnique()
+                                .HasDatabaseName("IX_Copies_Barcode");
+
                             b1.HasIndex("BookTitleId");
 
                             b1.ToTable("Copies", "catalog");
 
                             b1.WithOwner()
                                 .HasForeignKey("BookTitleId");
-
-                            b1.OwnsOne("ShelfLife.Catalog.Domain.CopyBarcode", "Barcode", b2 =>
-                                {
-                                    b2.Property<Guid>("CopyId")
-                                        .HasColumnType("uniqueidentifier");
-
-                                    b2.Property<string>("Value")
-                                        .IsRequired()
-                                        .HasMaxLength(100)
-                                        .HasColumnType("nvarchar(100)")
-                                        .HasColumnName("Barcode");
-
-                                    b2.HasKey("CopyId");
-
-                                    b2.HasIndex("Value")
-                                        .IsUnique();
-
-                                    b2.ToTable("Copies", "catalog");
-
-                                    b2.WithOwner()
-                                        .HasForeignKey("CopyId");
-                                });
-
-                            b1.Navigation("Barcode")
-                                .IsRequired();
                         });
 
                     b.OwnsOne("ShelfLife.Catalog.Domain.Isbn", "Isbn", b1 =>
@@ -214,7 +204,8 @@ namespace ShelfLife.Catalog.Infrastructure.Migrations
                             b1.HasKey("BookTitleId");
 
                             b1.HasIndex("Value")
-                                .IsUnique();
+                                .IsUnique()
+                                .HasDatabaseName("IX_BookTitles_Isbn");
 
                             b1.ToTable("BookTitles", "catalog");
 

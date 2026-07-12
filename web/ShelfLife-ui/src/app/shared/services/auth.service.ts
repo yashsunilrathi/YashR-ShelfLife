@@ -7,6 +7,7 @@ import { LoginRequest, LoginResponse, RegisterRequest } from '../models/auth.mod
 interface JwtPayload {
   sub: string;
   email: string;
+  name?: string;
   role: string;
   exp: number;
 }
@@ -43,7 +44,9 @@ export class AuthService {
       id: p.sub,
       email: p.email,
       role: p.role ?? 'Member',
-      displayName: p.email.split('@')[0],
+      // Prefer the JWT `name` claim (full name from Member.FullName). Falls back to
+      // the email local-part so tokens issued before this claim existed still work.
+      displayName: p.name ?? p.email.split('@')[0],
     };
   });
 
@@ -72,7 +75,9 @@ export class AuthService {
   }
 
   isLibrarian(): boolean {
-    return this.currentUser()?.role === 'Librarian';
+    // Require a still-valid (non-expired) session, consistent with isMember(),
+    // so an expired librarian token cannot pass the librarian guard.
+    return this.isLoggedIn() && this.currentUser()?.role === 'Librarian';
   }
 
   isMember(): boolean {

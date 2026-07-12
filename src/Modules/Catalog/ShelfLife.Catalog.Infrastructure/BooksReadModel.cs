@@ -13,7 +13,8 @@ public sealed class BooksReadModel : IBooksReadModel
 
     public async Task<PagedList<BookSummaryDto>> GetBooksAsync(int page, int pageSize, string? search, CancellationToken ct = default)
     {
-        var query = _db.BookTitles.AsNoTracking();
+        // Archived (soft-deleted) titles are hidden from the catalog.
+        var query = _db.BookTitles.AsNoTracking().Where(bt => !bt.IsArchived);
 
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(bt => bt.Title.Contains(search) || bt.Author.Contains(search));

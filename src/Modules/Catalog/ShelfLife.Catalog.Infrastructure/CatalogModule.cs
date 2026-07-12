@@ -19,6 +19,7 @@ public static class CatalogModule
         services.AddScoped<AddBookByIsbnHandler>();
         services.AddScoped<AddBookManuallyHandler>();
         services.AddScoped<AddCopyHandler>();
+        services.AddScoped<ArchiveBookHandler>();
         services.AddScoped<IBooksReadModel, BooksReadModel>();
         services.AddScoped<GetBooksHandler>();
 

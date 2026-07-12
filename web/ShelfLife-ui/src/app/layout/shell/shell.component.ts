@@ -1,4 +1,4 @@
-import { Component, ViewChild, inject } from '@angular/core';
+import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { map, filter } from 'rxjs';
@@ -18,7 +19,7 @@ import { AuthService } from '../../shared/services/auth.service';
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive,
     MatSidenavModule, MatToolbarModule, MatListModule,
-    MatIconModule, MatButtonModule, MatDividerModule, MatTooltipModule,
+    MatIconModule, MatButtonModule, MatDividerModule, MatTooltipModule, MatMenuModule,
   ],
   templateUrl: './shell.component.html',
 })
@@ -34,6 +35,12 @@ export class ShellComponent {
     { initialValue: false }
   );
 
+  /** Desktop-only rail collapse. Ignored on handset (sidenav is an overlay there). */
+  readonly collapsed = signal(false);
+
+  /** True only when the sidebar is showing as a collapsed icon rail (desktop + collapsed). */
+  readonly railCollapsed = computed(() => this.collapsed() && !this.isHandset());
+
   constructor() {
     // Close sidenav automatically after navigation on mobile
     this.router.events.pipe(
@@ -46,6 +53,16 @@ export class ShellComponent {
 
   toggleSidenav(): void {
     this.sidenav.toggle();
+  }
+
+  toggleCollapsed(): void {
+    this.collapsed.update(c => !c);
+  }
+
+  /** Global search — routes to the existing catalog search, forwarding the term (no new API). */
+  search(term: string): void {
+    const q = term.trim();
+    this.router.navigate(['/catalog/search'], q ? { queryParams: { search: q } } : {});
   }
 
   logout(): void {

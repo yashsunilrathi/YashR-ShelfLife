@@ -26,9 +26,8 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── Kestrel hardening ─────────────────────────────────────────────────────────
-// Remove the Server: Kestrel header — ZAP flags it as version fingerprinting.
-// Cap request bodies at 64 KB — prevents memory-pressure DoS via huge JSON.
+// kestral is a built in web server for ASP.NET Core. Every request first passes to this server GET, POST...
+// kestrel.AddServerHeader = false; used this because of when i running the program it not show the brower which i used.
 builder.WebHost.ConfigureKestrel(kestrel =>
 {
     kestrel.AddServerHeader = false;
@@ -36,20 +35,25 @@ builder.WebHost.ConfigureKestrel(kestrel =>
 });
 
 // ── Serilog ───────────────────────────────────────────────────────────────────
+//ctx means context. It contains information about our application.
+//cfg means Serilog configuration.
+//ctx.Configuration access the configuration settings from appsettings.json or environment variables.
+
 builder.Host.UseSerilog((ctx, cfg) =>
     cfg.ReadFrom.Configuration(ctx.Configuration)
        .Enrich.FromLogContext()
        .WriteTo.Console()
-       .WriteTo.Seq(ctx.Configuration["Seq:ServerUrl"] ?? "http://localhost:5341"));
+       .WriteTo.Seq(ctx.Configuration["Seq:ServerUrl"] ?? "http://localhost:5341")); //?? if first value is not present used second value.
 
 // ── OpenTelemetry → Azure Monitor ─────────────────────────────────────────────
 // UseAzureMonitor requires APPLICATIONINSIGHTS_CONNECTION_STRING; skip it locally
 // where the env var is absent (it only exists in Azure via Key Vault reference).
 var otel = builder.Services.AddOpenTelemetry()
     .WithTracing(t => t
-        .SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("ShelfLife.Api"))
+        .SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("ShelfLife.Api")) //which Resource(Shelflife.Api, Worker) shows the telemetry request
         .AddSource("Azure.Messaging.ServiceBus"));
 
+// do i have connection string if yes then use azure monitor if not then skip it.
 var aiConnectionString = builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
 if (!string.IsNullOrEmpty(aiConnectionString))
     otel.UseAzureMonitor();
@@ -68,6 +72,7 @@ if (builder.Environment.IsDevelopment())
 
     // Read JWT config lazily via IConfiguration so WebApplicationFactory
     // in-memory overrides are present before the options are resolved.
+    //opts is object of JwtBearerOptions, config is object of IConfiguration present appsettings.json.
     builder.Services
         .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
         .Configure<IConfiguration>((opts, config) =>
@@ -75,7 +80,7 @@ if (builder.Environment.IsDevelopment())
             // Keep claim names as-is (sub, email, etc.) so LendingEndpoints can
             // call user.FindFirstValue("sub") without hitting the default mapping
             // that would rename "sub" → ClaimTypes.NameIdentifier.
-            opts.MapInboundClaims = false;
+            opts.MapInboundClaims = false; //Don't rename the claims. Keep them exactly as they are in the token.
             opts.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true,
@@ -84,7 +89,7 @@ if (builder.Environment.IsDevelopment())
                 ValidAudience = config["Jwt:Audience"],
                 ValidateLifetime = true,
                 IssuerSigningKey = new SymmetricSecurityKey(
-                    Encoding.UTF8.GetBytes(config["Jwt:Secret"] ?? "")),
+                    Encoding.UTF8.GetBytes(config["Jwt:Secret"] ?? "")), // convert string to bytes array.
             };
         });
 }
@@ -154,7 +159,7 @@ if (!string.IsNullOrWhiteSpace(serviceBusNs))
     builder.Services.AddScoped<IOutboxStore>(sp =>
         new EfOutboxStore(sp.GetRequiredService<IdentityDbContext>()));
     builder.Services.AddScoped<OutboxRelayProcessor>();
-    builder.Services.AddHostedService<OutboxRelayWorker>();
+    builder.Services.AddHostedService<OutboxRelayWorker>(); // it runs automatically when application is started. It is a background service that runs in the background and it is responsible for relaying the messages from the outbox to the service bus.
 }
 
 // ── Modules ───────────────────────────────────────────────────────────────────
@@ -168,6 +173,7 @@ builder.Services.AddNotificationsModule(builder.Configuration);
 builder.Services.AddHealthChecks();
 
 // ── Unit of Work ──────────────────────────────────────────────────────────────
+// sp is service provider
 builder.Services.AddScoped<ShelfLife.SharedKernel.IUnitOfWork>(sp =>
     new CompositeUnitOfWork(
         sp.GetRequiredService<IdentityDbContext>(),
@@ -213,43 +219,55 @@ builder.Services.AddSwaggerGen(options =>
                     Id   = "Bearer"
                 }
             },
-            Array.Empty<string>()
+            Array.Empty<string>() //Array.Empty<string>() returns a shared empty string array. It avoids creating a new empty array every time the code runs, making it more memory-efficient. 
+                                //In this Swagger configuration, it indicates that the Bearer security scheme doesn't require any OAuth scopes
         }
     });
 });
 
+// RFC 7807 ProblemDetails for unhandled exceptions and error status codes, so the
+// API never returns a bare, bodyless 500.
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
+
+// Catch any unhandled exception and return a consistent ProblemDetails response
+// instead of a raw 500. Registered first so it wraps the whole pipeline.
+app.UseExceptionHandler();
 
 // ── Security headers middleware ───────────────────────────────────────────────
 // Applied to every response. Fixes ZAP medium-severity findings:
 //   • Missing Anti-clickjacking Header
 //   • X-Content-Type-Options Header Missing
 //   • Referrer-Policy Header Not Set
+
+//ctx = Current HTTP request/response (HttpContext)
+//next() = Pass control to the next middleware
 app.Use(async (ctx, next) =>
 {
-    ctx.Response.Headers.Append("X-Content-Type-Options", "nosniff");
-    ctx.Response.Headers.Append("X-Frame-Options", "DENY");
-    ctx.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
-    ctx.Response.Headers.Append("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
+    ctx.Response.Headers.Append("X-Content-Type-Options", "nosniff"); //Don't guess. Trust exactly the Content-Type I send.
+    ctx.Response.Headers.Append("X-Frame-Options", "DENY"); // avoid clickjacking attack
+    ctx.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin"); // improve security by showning only main website
+    ctx.Response.Headers.Append("Permissions-Policy", "geolocation=(), camera=(), microphone=()"); // This website is not allowed to use these features.
     // Swagger UI needs inline scripts/styles; all other paths get the strict API policy.
     var csp = ctx.Request.Path.StartsWithSegments("/swagger")
         ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
         : "default-src 'none'; frame-ancestors 'none'";
-    ctx.Response.Headers.Append("Content-Security-Policy", csp);
+    ctx.Response.Headers.Append("Content-Security-Policy", csp); // use for script injection attack preventation.
     await next();
 });
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
+    app.UseSwagger(); //Generate the OpenAPI JSON.
     // Swagger UI is served only in Development; production has no spec endpoint
     app.UseSwaggerUI(ui => ui.SwaggerEndpoint("/swagger/v1/swagger.json", "ShelfLife API v1"));
 }
 else
 {
     // HSTS: tell browsers to enforce HTTPS for 1 year (supplements httpsOnly in Bicep)
-    app.UseHsts();
-    app.UseHttpsRedirection();
+    app.UseHsts(); //This site must always use HTTPS
+    app.UseHttpsRedirection(); // serverredirect HTTp to HTTPS.
 }
 
 // ── DB: apply EF Core migrations ─────────────────────────────────────────────
@@ -257,7 +275,7 @@ else
 // applies pending migrations, so subsequent restarts are safe.
 // IdentityDbContext runs first because it owns the shared OutboxMessages table.
 {
-    await using var scope = app.Services.CreateAsyncScope();
+    await using var scope = app.Services.CreateAsyncScope(); //Create a temporary Dependency Injection scope. used of await is When I'm finished, automatically call DisposeAsync() and wait for it to complete.
     var sp = scope.ServiceProvider;
     var log = sp.GetRequiredService<ILogger<Program>>();
     var ctxs = new DbContext[]

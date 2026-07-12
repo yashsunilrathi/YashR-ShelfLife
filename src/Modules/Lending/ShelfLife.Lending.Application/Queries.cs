@@ -15,7 +15,8 @@ public sealed record LoanSummaryDto(
     DateTimeOffset BorrowedAt,
     DateTimeOffset DueDate,
     string Status,
-    bool IsOverdue);
+    bool IsOverdue,
+    DateTimeOffset? ReturnedAt);
 
 public interface ILoansReadModel
 {
@@ -42,7 +43,8 @@ public sealed record MyLoanDto(
     DateTimeOffset BorrowedAt,
     DateTimeOffset DueDate,
     string Status,
-    bool IsOverdue);
+    bool IsOverdue,
+    DateTimeOffset? ReturnedAt);
 
 public interface IMyLoansReadModel
 {

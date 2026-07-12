@@ -139,6 +139,11 @@ namespace ShelfLife.Lending.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CopyId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Loans_CopyId_Active")
+                        .HasFilter("[Status] <> 'Returned'");
+
                     b.ToTable("Loans", "lending");
                 });
 

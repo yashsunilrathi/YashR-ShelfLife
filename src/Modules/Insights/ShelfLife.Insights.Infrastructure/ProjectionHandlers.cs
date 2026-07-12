@@ -75,14 +75,19 @@ public sealed class BookReturnedProjectionHandler
         if (await _db.ProcessedProjectionEvents.AnyAsync(p => p.MessageId == messageId, ct))
             return;
 
+        // Was this specific loan being tracked as overdue? Only then should the member's
+        // OverdueLoans counter be decremented — otherwise returning any non-overdue loan
+        // wrongly reduces the count and the metric under-reports.
+        var overdue = await _db.OverdueLoanProjections.FindAsync([evt.LoanId], ct);
+
         var activity = await _db.MemberActivityProjections.FindAsync([evt.MemberId], ct);
         if (activity is not null)
         {
             activity.ActiveLoans = Math.Max(0, activity.ActiveLoans - 1);
-            activity.OverdueLoans = Math.Max(0, activity.OverdueLoans - 1);
+            if (overdue is not null)
+                activity.OverdueLoans = Math.Max(0, activity.OverdueLoans - 1);
         }
 
-        var overdue = await _db.OverdueLoanProjections.FindAsync([evt.LoanId], ct);
         if (overdue is not null)
             _db.OverdueLoanProjections.Remove(overdue);
 

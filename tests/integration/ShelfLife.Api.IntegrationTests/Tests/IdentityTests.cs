@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
@@ -77,6 +78,11 @@ public sealed class IdentityTests(ShelfLifeApiFactory factory)
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>();
         body!.Token.Should().NotBeNullOrEmpty();
         body.MemberId.Should().NotBeEmpty();
+
+        // The JWT must carry the member's full name as a `name` claim so the
+        // frontend can display it (Option A) instead of deriving it from email.
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(body.Token);
+        jwt.Claims.Should().Contain(c => c.Type == "name" && c.Value == "Login Member");
     }
 
     [Fact]

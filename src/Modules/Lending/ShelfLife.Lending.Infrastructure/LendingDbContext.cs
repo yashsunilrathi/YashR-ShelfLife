@@ -17,8 +17,8 @@ public sealed class LendingDbContext : ShelfLifeDbContext
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        WriteSideEffects();
-        return await base.SaveChangesAsync(cancellationToken);
+        WriteSideEffects(); //convert domain events to outbox rows and audit rows
+        return await base.SaveChangesAsync(cancellationToken);  // commit everything in one transction
     }
 
     private void WriteSideEffects()
@@ -32,7 +32,7 @@ public sealed class LendingDbContext : ShelfLifeDbContext
         {
             foreach (var @event in loan.DomainEvents)
             {
-                var msg = ToOutboxMessage(@event);
+                var msg = ToOutboxMessage(@event); // it convert domain event to integration event and then outbox pattern
                 if (msg is not null)
                     OutboxMessages.Add(msg);
 
@@ -40,7 +40,7 @@ public sealed class LendingDbContext : ShelfLifeDbContext
                 if (entry is not null)
                     AuditLogs.Add(entry);
             }
-            loan.ClearDomainEvents();
+            loan.ClearDomainEvents(); // so they are not emitted
         }
     }
 
@@ -121,6 +121,16 @@ public sealed class LendingDbContext : ShelfLifeDbContext
             b.ToTable("Loans", "lending");
             b.HasKey(x => x.Id);
             b.Property(x => x.Status).HasConversion<string>().HasMaxLength(50);
+
+            // A copy may be on at most one *active* loan at a time. This unique filtered
+            // index enforces that invariant in the database so two concurrent borrow
+            // requests for the last available copy cannot both create an active loan —
+            // the second INSERT fails instead of silently double-loaning the copy.
+            // Returned loans are excluded so the same copy can be borrowed again later.
+            b.HasIndex(x => x.CopyId)
+                .HasFilter("[Status] <> 'Returned'")
+                .IsUnique()
+                .HasDatabaseName("IX_Loans_CopyId_Active");
 
             b.OwnsOne(x => x.Period, p =>
             {

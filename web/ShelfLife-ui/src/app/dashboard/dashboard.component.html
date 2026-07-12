@@ -1,13 +1,16 @@
-<!-- ── Welcome section ───────────────────────────────────────────────────── -->
-<div class="dashboard-welcome">
-  <div class="welcome-text">
+<!-- ── Welcome hero ──────────────────────────────────────────────────────── -->
+<section class="welcome-hero" [class.librarian]="auth.isLibrarian()">
+  <div class="welcome-hero__text">
     @if (auth.currentUser(); as user) {
       <h2>Welcome back, {{ user.displayName }}</h2>
-      @if (auth.isLibrarian()) {
-        <p>Library management overview &mdash; {{ today | date:'EEEE, MMMM d, y' }}</p>
-      } @else {
-        <p>Your library activity &mdash; {{ today | date:'EEEE, MMMM d, y' }}</p>
-      }
+      <p>
+        <mat-icon>calendar_today</mat-icon>
+        @if (auth.isLibrarian()) {
+          Library management overview &mdash; {{ today | date:'EEEE, MMMM d, y' }}
+        } @else {
+          Here's your library activity &mdash; {{ today | date:'EEEE, MMMM d, y' }}
+        }
+      </p>
     } @else {
       <h2>Dashboard</h2>
       <p>Library overview</p>
@@ -15,17 +18,17 @@
   </div>
 
   @if (auth.currentUser(); as user) {
-    <span class="welcome-badge" [class.librarian]="auth.isLibrarian()">
+    <span class="welcome-hero__badge">
       <mat-icon>{{ auth.isLibrarian() ? 'badge' : 'person' }}</mat-icon>
       {{ user.role }}
     </span>
   }
-</div>
+</section>
 
 <!-- ── Metric cards ──────────────────────────────────────────────────────── -->
 <div class="metric-grid">
   @for (card of cards(); track card.title) {
-    <mat-card class="metric-card">
+    <mat-card class="metric-card" [class.metric-card--clickable]="card.route && card.status === 'loaded'">
       <mat-card-content>
 
         <div class="metric-icon-wrap" [style.background]="card.iconBg">
@@ -35,32 +38,33 @@
         @switch (card.status) {
 
           @case ('loading') {
-            <mat-spinner diameter="28" style="margin: 4px 0 10px"></mat-spinner>
-            <div class="metric-label">{{ card.title }}</div>
+            <div class="skeleton skeleton-value"></div>
+            <div class="skeleton skeleton-label"></div>
+            <div class="skeleton skeleton-sub"></div>
           }
 
           @case ('loaded') {
-            <div class="metric-value">{{ card.value }}</div>
+            <div class="metric-value" [class.metric-value--text]="card.valueText != null">
+              {{ card.valueText != null ? card.valueText : card.value }}
+            </div>
             <div class="metric-label">{{ card.title }}</div>
             <div class="metric-sub">{{ card.subtitle }}</div>
           }
 
           @case ('no-api') {
-            <div class="metric-value" style="font-size:22px;color:rgba(0,0,0,0.25)">—</div>
+            <div class="metric-value metric-value--muted">&mdash;</div>
             <div class="metric-label">{{ card.title }}</div>
             <div class="metric-sub">Not available in current API</div>
           }
 
           @case ('role-restricted') {
-            <div style="margin-bottom:10px">
-              <mat-icon style="font-size:22px;width:22px;height:22px;color:rgba(0,0,0,0.2)">lock</mat-icon>
-            </div>
+            <div class="metric-value metric-value--muted"><mat-icon>lock</mat-icon></div>
             <div class="metric-label">{{ card.title }}</div>
             <div class="metric-sub">Requires Librarian access</div>
           }
 
           @case ('error') {
-            <div class="metric-value" style="font-size:22px;color:#c62828">!</div>
+            <div class="metric-value metric-value--error">!</div>
             <div class="metric-label">{{ card.title }}</div>
             <div class="metric-sub">Failed to load</div>
           }
@@ -71,7 +75,10 @@
 
       @if (card.route && card.status === 'loaded') {
         <mat-card-actions>
-          <a mat-button color="primary" [routerLink]="card.route">View details</a>
+          <a mat-button color="primary" [routerLink]="card.route">
+            View details
+            <mat-icon>chevron_right</mat-icon>
+          </a>
         </mat-card-actions>
       }
 
@@ -81,7 +88,11 @@
 
 <!-- ── Quick actions ─────────────────────────────────────────────────────── -->
 <div class="quick-actions">
-  <h3>Quick Actions</h3>
+  <div class="section-header">
+    <h3>Quick Actions</h3>
+    <p>Jump straight to what you need</p>
+  </div>
+
   <div class="action-row">
 
     @if (auth.isLibrarian()) {

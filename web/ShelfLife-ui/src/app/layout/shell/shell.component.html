@@ -4,7 +4,8 @@
   <mat-sidenav #sidenav
     [mode]="isHandset() ? 'over' : 'side'"
     [opened]="!isHandset()"
-    class="sidenav">
+    class="sidenav"
+    [class.collapsed]="railCollapsed()">
 
     <!-- Brand -->
     <div class="sidenav-brand">
@@ -23,7 +24,8 @@
       <mat-list-item
         routerLink="/dashboard"
         routerLinkActive="active-nav"
-        [routerLinkActiveOptions]="{ exact: true }">
+        [routerLinkActiveOptions]="{ exact: true }"
+        matTooltip="Dashboard" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
         <mat-icon matListItemIcon>dashboard</mat-icon>
         <span matListItemTitle>Dashboard</span>
       </mat-list-item>
@@ -34,58 +36,68 @@
 
         <div class="nav-section-label">Catalog</div>
 
-        <mat-list-item routerLink="/catalog/search" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/catalog/search" routerLinkActive="active-nav"
+          matTooltip="Search Books" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>search</mat-icon>
           <span matListItemTitle>Search Books</span>
         </mat-list-item>
 
-        <mat-list-item routerLink="/catalog/add-book" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/catalog/add-book" routerLinkActive="active-nav"
+          matTooltip="Add Book" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>library_add</mat-icon>
           <span matListItemTitle>Add Book</span>
         </mat-list-item>
 
-        <mat-list-item routerLink="/catalog/add-copy" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/catalog/add-copy" routerLinkActive="active-nav"
+          matTooltip="Add Copy" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>add_box</mat-icon>
           <span matListItemTitle>Add Copy</span>
         </mat-list-item>
 
         <div class="nav-section-label">Lending</div>
 
-        <mat-list-item routerLink="/lending/loans" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/lending/loans" routerLinkActive="active-nav"
+          matTooltip="Active Loans" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>list_alt</mat-icon>
           <span matListItemTitle>Active Loans</span>
         </mat-list-item>
 
-        <mat-list-item routerLink="/lending/loan-history" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/lending/loan-history" routerLinkActive="active-nav"
+          matTooltip="Loan History" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>history</mat-icon>
           <span matListItemTitle>Loan History</span>
         </mat-list-item>
 
-        <mat-list-item routerLink="/lending/borrow" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/lending/borrow" routerLinkActive="active-nav"
+          matTooltip="Borrow Book" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>book</mat-icon>
           <span matListItemTitle>Borrow Book</span>
         </mat-list-item>
 
-        <mat-list-item routerLink="/lending/holds" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/lending/holds" routerLinkActive="active-nav"
+          matTooltip="Holds Queue" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>bookmark</mat-icon>
           <span matListItemTitle>Holds Queue</span>
         </mat-list-item>
 
         <div class="nav-section-label">Insights</div>
 
-        <mat-list-item routerLink="/insights/popular" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/insights/popular" routerLinkActive="active-nav"
+          matTooltip="Popular Books" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>trending_up</mat-icon>
           <span matListItemTitle>Popular Books</span>
         </mat-list-item>
 
-        <mat-list-item routerLink="/insights/overdue" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/insights/overdue" routerLinkActive="active-nav"
+          matTooltip="Overdue Loans" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>warning_amber</mat-icon>
           <span matListItemTitle>Overdue Loans</span>
         </mat-list-item>
 
         <div class="nav-section-label">Management</div>
 
-        <mat-list-item routerLink="/identity/members" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/identity/members" routerLinkActive="active-nav"
+          matTooltip="Members" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>group</mat-icon>
           <span matListItemTitle>Members</span>
         </mat-list-item>
@@ -96,26 +108,30 @@
 
         <div class="nav-section-label">Library</div>
 
-        <mat-list-item routerLink="/catalog/search" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/catalog/search" routerLinkActive="active-nav"
+          matTooltip="Search Books" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>search</mat-icon>
           <span matListItemTitle>Search Books</span>
         </mat-list-item>
 
         <div class="nav-section-label">My Activity</div>
 
-        <mat-list-item routerLink="/lending/my-loans" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/lending/my-loans" routerLinkActive="active-nav"
+          matTooltip="My Loans" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>book</mat-icon>
           <span matListItemTitle>My Loans</span>
         </mat-list-item>
 
-        <mat-list-item routerLink="/lending/my-holds" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/lending/my-holds" routerLinkActive="active-nav"
+          matTooltip="My Holds" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>bookmark</mat-icon>
           <span matListItemTitle>My Holds</span>
         </mat-list-item>
 
         <div class="nav-section-label">Account</div>
 
-        <mat-list-item routerLink="/identity/profile" routerLinkActive="active-nav">
+        <mat-list-item routerLink="/identity/profile" routerLinkActive="active-nav"
+          matTooltip="Profile" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>person</mat-icon>
           <span matListItemTitle>Profile</span>
         </mat-list-item>
@@ -127,7 +143,8 @@
 
       <!-- Logout -->
       <div class="sidenav-logout">
-        <mat-list-item (click)="logout()" style="cursor:pointer">
+        <mat-list-item (click)="logout()" style="cursor:pointer"
+          matTooltip="Logout" matTooltipPosition="right" [matTooltipDisabled]="!railCollapsed()">
           <mat-icon matListItemIcon>logout</mat-icon>
           <span matListItemTitle>Logout</span>
         </mat-list-item>
@@ -137,28 +154,79 @@
   </mat-sidenav>
 
   <!-- ── Main content ──────────────────────────────────────────────────── -->
-  <mat-sidenav-content>
+  <mat-sidenav-content [class.content-collapsed]="railCollapsed()">
 
-    <!-- Top toolbar -->
+    <!-- Top navigation bar -->
     <mat-toolbar color="primary" class="top-toolbar">
 
       @if (isHandset()) {
-        <button mat-icon-button (click)="toggleSidenav()" class="hamburger-btn" aria-label="Toggle menu">
+        <button mat-icon-button (click)="toggleSidenav()" class="toolbar-icon-btn" aria-label="Open menu">
           <mat-icon>menu</mat-icon>
+        </button>
+      } @else {
+        <button mat-icon-button (click)="toggleCollapsed()" class="toolbar-icon-btn"
+                matTooltip="Toggle sidebar" aria-label="Toggle sidebar">
+          <mat-icon>{{ railCollapsed() ? 'menu' : 'menu_open' }}</mat-icon>
         </button>
       }
 
-      <span class="toolbar-brand">ShelfLife</span>
+      @if (isHandset() || railCollapsed()) {
+        <div class="toolbar-brand">
+          <mat-icon class="toolbar-brand__logo">local_library</mat-icon>
+          <span class="toolbar-brand__name">ShelfLife</span>
+        </div>
+      }
+
+      <!-- Global search (routes to existing catalog search) -->
+      <div class="navbar-search">
+        <mat-icon>search</mat-icon>
+        <input #globalSearch type="text" placeholder="Search books…"
+               aria-label="Search books"
+               (keyup.enter)="search(globalSearch.value)">
+      </div>
+
       <span class="toolbar-spacer"></span>
 
-      @if (auth.currentUser(); as user) {
-        <div class="toolbar-user">
-          <span class="user-email">{{ user.email }}</span>
-          <span class="role-chip" [class.librarian-chip]="auth.isLibrarian()">
-            {{ user.role }}
-          </span>
-          <div class="user-avatar">{{ user.displayName[0].toUpperCase() }}</div>
+      <!-- Notifications (placeholder) -->
+      <button mat-icon-button class="toolbar-icon-btn" [matMenuTriggerFor]="notifMenu"
+              matTooltip="Notifications" aria-label="Notifications">
+        <mat-icon>notifications_none</mat-icon>
+      </button>
+      <mat-menu #notifMenu="matMenu" xPosition="before">
+        <div class="notif-panel" (click)="$event.stopPropagation()">
+          <div class="notif-panel__header">Notifications</div>
+          <div class="notif-panel__empty">
+            <mat-icon>notifications_off</mat-icon>
+            <span>You're all caught up</span>
+          </div>
         </div>
+      </mat-menu>
+
+      <!-- User menu — bar shows only the avatar; identity details live in the dropdown -->
+      @if (auth.currentUser(); as user) {
+        <button mat-icon-button class="toolbar-user" [matMenuTriggerFor]="userMenu"
+                matTooltip="Account" aria-label="Account menu">
+          <div class="user-avatar">{{ user.displayName[0].toUpperCase() }}</div>
+        </button>
+        <mat-menu #userMenu="matMenu" xPosition="before" panelClass="user-menu">
+          <div class="user-menu-head" (click)="$event.stopPropagation()">
+            <div class="user-avatar user-avatar--lg">{{ user.displayName[0].toUpperCase() }}</div>
+            <div class="user-menu-head__info">
+              <span class="user-menu-head__name">{{ user.displayName }}</span>
+              <span class="user-menu-head__email">{{ user.email }}</span>
+              <span class="user-menu-head__role" [class.librarian]="auth.isLibrarian()">{{ user.role }}</span>
+            </div>
+          </div>
+          <mat-divider></mat-divider>
+          <a mat-menu-item routerLink="/identity/profile">
+            <mat-icon>person</mat-icon>
+            <span>My Profile</span>
+          </a>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon>logout</mat-icon>
+            <span>Logout</span>
+          </button>
+        </mat-menu>
       }
     </mat-toolbar>
 

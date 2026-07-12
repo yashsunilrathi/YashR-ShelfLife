@@ -85,36 +85,64 @@
       <ng-container matColumnDef="action">
         <th mat-header-cell *matHeaderCellDef></th>
         <td mat-cell *matCellDef="let row">
-          @if (row.availableCopies > 0) {
-            <span class="role-chip"
-                  style="background:rgba(46,125,50,0.1);color:#2e7d32">
-              Available
-            </span>
-          } @else if (row.totalCopies === 0) {
-            <span class="role-chip"
-                  style="background:rgba(0,0,0,0.06);color:rgba(0,0,0,0.4)">
-              No copies
-            </span>
-          } @else if (!auth.isLibrarian()) {
-            <button mat-stroked-button
-                    color="accent"
-                    style="font-size:12px;height:32px;line-height:32px"
-                    matTooltip="Reserve this book — you will be notified when a copy is available"
-                    [disabled]="placingHoldFor() === row.bookTitleId"
-                    (click)="placeHold(row.bookTitleId)">
-              @if (placingHoldFor() === row.bookTitleId) {
-                <mat-spinner diameter="16" style="display:inline-block"></mat-spinner>
-              } @else {
-                <mat-icon style="font-size:16px;width:16px;height:16px;margin-right:4px">bookmark_add</mat-icon>
-                Place Hold
-              }
-            </button>
-          } @else {
-            <span class="role-chip"
-                  style="background:rgba(198,40,40,0.1);color:#c62828">
-              All on loan
-            </span>
-          }
+          <div style="display:flex;align-items:center;gap:8px">
+            @if (row.availableCopies > 0) {
+              <span class="role-chip"
+                    style="background:rgba(46,125,50,0.1);color:#2e7d32">
+                Available
+              </span>
+            } @else if (row.totalCopies === 0) {
+              <span class="role-chip"
+                    style="background:rgba(0,0,0,0.06);color:rgba(0,0,0,0.4)">
+                No copies
+              </span>
+            } @else if (!auth.isLibrarian()) {
+              <button mat-stroked-button
+                      color="accent"
+                      style="font-size:12px;height:32px;line-height:32px"
+                      matTooltip="Reserve this book — you will be notified when a copy is available"
+                      [disabled]="placingHoldFor() === row.bookTitleId"
+                      (click)="placeHold(row.bookTitleId)">
+                @if (placingHoldFor() === row.bookTitleId) {
+                  <mat-spinner diameter="16" style="display:inline-block"></mat-spinner>
+                } @else {
+                  <mat-icon style="font-size:16px;width:16px;height:16px;margin-right:4px">bookmark_add</mat-icon>
+                  Place Hold
+                }
+              </button>
+            } @else {
+              <span class="role-chip"
+                    style="background:rgba(198,40,40,0.1);color:#c62828">
+                All on loan
+              </span>
+            }
+
+            @if (auth.isLibrarian()) {
+              <button mat-stroked-button
+                      color="primary"
+                      style="font-size:12px;height:32px;line-height:32px"
+                      matTooltip="Add another physical copy of this title — no need to enter the ID"
+                      [routerLink]="['/catalog/add-copy']"
+                      [queryParams]="{ bookTitleId: row.bookTitleId, title: row.title }">
+                <mat-icon style="font-size:16px;width:16px;height:16px;margin-right:4px">add_box</mat-icon>
+                Add Copy
+              </button>
+
+              <button mat-stroked-button
+                      color="warn"
+                      style="font-size:12px;height:32px;line-height:32px"
+                      matTooltip="Remove this title from the catalog (blocked while copies are on loan)"
+                      [disabled]="deletingId() === row.bookTitleId"
+                      (click)="deleteBook(row.bookTitleId, row.title)">
+                @if (deletingId() === row.bookTitleId) {
+                  <mat-spinner diameter="16" style="display:inline-block"></mat-spinner>
+                } @else {
+                  <mat-icon style="font-size:16px;width:16px;height:16px;margin-right:4px">delete_outline</mat-icon>
+                  Remove
+                }
+              </button>
+            }
+          </div>
         </td>
       </ng-container>
 

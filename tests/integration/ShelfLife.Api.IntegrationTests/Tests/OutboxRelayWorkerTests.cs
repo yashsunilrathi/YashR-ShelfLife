@@ -21,9 +21,19 @@ public sealed class OutboxRelayWorkerTests(ShelfLifeApiFactory factory)
     {
         var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        await IsolateOutboxAsync(db);
         var store = new EfOutboxStore(db);
         return (store, db);
     }
+
+    // Other suites share the OutboxMessages table. These tests assert on the relay
+    // processor's "20 oldest unprocessed" batch, so mark any pre-existing pending rows
+    // processed first — that isolates each test's own message. Non-destructive: the
+    // notification/insights workers track their processed events in separate tables, not
+    // via OutboxMessages.ProcessedAt.
+    private static Task IsolateOutboxAsync(IdentityDbContext db) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [OutboxMessages] SET [ProcessedAt] = {DateTimeOffset.UtcNow} WHERE [ProcessedAt] IS NULL");
 
     private static OutboxRelayProcessor MakeProcessor(IOutboxStore store, IMessagePublisher publisher) =>
         new(store, publisher, NullLogger<OutboxRelayProcessor>.Instance);
@@ -154,6 +164,7 @@ public sealed class OutboxRelayWorkerTests(ShelfLifeApiFactory factory)
         await using var scope = factory.Services.CreateAsyncScope();
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<IdentityDbContext>();
+        await IsolateOutboxAsync(db);
         var store = new EfOutboxStore(db);
         var publisher = new CapturingMessagePublisher();
         var processor = MakeProcessor(store, publisher);

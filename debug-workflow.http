@@ -1,0 +1,118 @@
+####################################################################
+# ShelfLife — full workflow driver (VS Code REST Client extension)
+#
+# HOW TO USE
+#   1. Install the "REST Client" extension (humao.rest-client).
+#   2. Start the API under the debugger:  Run and Debug (Ctrl+Shift+D)
+#      → ".NET Core Launch (ShelfLife API)" → F5.
+#   3. Set your breakpoints in the handlers (see the breakpoint guide).
+#   4. Click the "Send Request" link that appears above each request,
+#      top to bottom. Variables captured from one response feed the next.
+####################################################################
+
+@host = http://localhost:5000
+
+### 1. LOGIN as the seeded librarian  → hits LoginHandler + JwtService
+# @name login
+POST {{host}}/api/v1/identity/login
+Content-Type: application/json
+
+{
+  "email": "librarian@shelflife.dev",
+  "password": "Librarian@123"
+}
+
+### Captured from the login response (camelCase JSON)
+@token        = {{login.response.body.$.token}}
+@librarianId  = {{login.response.body.$.memberId}}
+
+### 2. BROWSE the catalog  → GetBooksHandler
+GET {{host}}/api/v1/catalog/books?page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### 3. ADD a book manually  → AddBookManuallyHandler
+# @name addBook
+POST {{host}}/api/v1/catalog/books/manual
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Domain-Driven Design",
+  "author": "Eric Evans",
+  "publicationYear": 2003
+}
+
+@bookTitleId = {{addBook.response.body.$.id}}
+
+### 4. ADD a physical copy  → AddCopyHandler (+ ProcessHoldQueueHandler)
+POST {{host}}/api/v1/catalog/books/{{bookTitleId}}/copies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "barcode": "DBG-0001"
+}
+
+### 5. BORROW the book  → BorrowBookHandler
+# @name borrow
+POST {{host}}/api/v1/lending/loans
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "memberId": "{{librarianId}}",
+  "bookTitleId": "{{bookTitleId}}"
+}
+
+@loanId = {{borrow.response.body.$.loanId}}
+
+### 6. VIEW active loans  → GetLoansHandler
+GET {{host}}/api/v1/lending/loans?page=1&pageSize=20&activeOnly=true
+Authorization: Bearer {{token}}
+
+### 7. RETURN the book  → ReturnBookHandler (+ ProcessHoldQueueHandler)
+POST {{host}}/api/v1/lending/loans/{{loanId}}/return
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+####################################################################
+# OPTIONAL — register a normal member, log in as them, and place a
+# hold. Use this to debug the PlaceHold flow and the "sub" claim
+# read in LendingEndpoints (only reachable with a member token).
+####################################################################
+
+### 8. REGISTER a member  → RegisterMemberHandler
+# @name register
+POST {{host}}/api/v1/identity/register
+Content-Type: application/json
+
+{
+  "email": "reader-debug@library.test",
+  "fullName": "Debug Reader",
+  "password": "ReaderPass123!"
+}
+
+### 9. LOGIN as that member  → LoginHandler
+# @name memberLogin
+POST {{host}}/api/v1/identity/login
+Content-Type: application/json
+
+{
+  "email": "reader-debug@library.test",
+  "password": "ReaderPass123!"
+}
+
+@memberToken = {{memberLogin.response.body.$.token}}
+
+### 10. PLACE A HOLD  → PlaceHoldHandler
+# (Only succeeds when every copy of the title is on loan — borrow all
+#  copies first, or add a title with a single copy that is out.)
+POST {{host}}/api/v1/lending/holds
+Authorization: Bearer {{memberToken}}
+Content-Type: application/json
+
+{
+  "bookTitleId": "{{bookTitleId}}"
+}

@@ -145,6 +145,38 @@ public sealed class LendingTests(ShelfLifeApiFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task BorrowBook_ConcurrentRequestsForLastCopy_CreatesOnlyOneActiveLoan()
+    {
+        // Arrange — a title with exactly ONE copy, and two members who both want it
+        var bookTitleId = await AddBookWithCopyAsync();
+        var member1Id = await RegisterMemberAsync(factory.CreateClient());
+        var member2Id = await RegisterMemberAsync(factory.CreateClient());
+        var client1 = LibrarianClient();
+        var client2 = LibrarianClient();
+
+        // Act — fire both borrow requests concurrently for the single available copy
+        var task1 = client1.PostAsJsonAsync("/api/v1/lending/loans",
+            new { MemberId = member1Id, BookTitleId = bookTitleId });
+        var task2 = client2.PostAsJsonAsync("/api/v1/lending/loans",
+            new { MemberId = member2Id, BookTitleId = bookTitleId });
+        var responses = await Task.WhenAll(task1, task2);
+
+        // Assert — exactly one won. The loser is rejected with 409 (lost the unique-index
+        // race) or 400 (observed the copy already taken) — never a second success.
+        responses.Count(r => r.StatusCode == HttpStatusCode.Created)
+            .Should().Be(1, "only one borrow may win the single copy");
+        responses.Count(r => r.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.BadRequest)
+            .Should().Be(1, "the losing borrow must be rejected, not double-loaned");
+
+        // Assert — the database holds exactly ONE active loan for this title (the invariant)
+        await using var scope = factory.Services.CreateAsyncScope();
+        var lendingDb = scope.ServiceProvider.GetRequiredService<LendingDbContext>();
+        var activeLoans = await lendingDb.Loans
+            .CountAsync(l => l.BookTitleId == bookTitleId && l.Status == LoanStatus.Active);
+        activeLoans.Should().Be(1, "the copy must not be double-loaned under concurrency");
+    }
+
     // ── Return Book ───────────────────────────────────────────────────────────
 
     [Fact]

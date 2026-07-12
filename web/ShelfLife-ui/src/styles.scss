@@ -4,7 +4,7 @@ html, body {
   height: 100%;
   margin: 0;
   font-family: Roboto, 'Helvetica Neue', sans-serif;
-  background-color: #f5f5f7;
+  background-color: #f1f1f6;
   color: rgba(0,0,0,0.87);
 }
 
@@ -29,41 +29,45 @@ html, body {
   box-shadow: 0 8px 32px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.12) !important;
 
   .auth-header {
+    width : 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 36px 0 16px;
+    justify-content: center;
+    padding: 24px 0 18px;
     text-align: center;
 
     .auth-logo {
-      width: 64px;
-      height: 64px;
-      border-radius: 16px;
+      width: 80px;
+      height: 80px;
+      border-radius: 18px;
       background: #3f51b5;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 16px rgba(63,81,181,0.45);
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(63,81,181,0.45);
 
       mat-icon {
-        font-size: 36px;
-        width: 36px;
-        height: 36px;
+        font-size: 42px;
+        width: 42px;
+        height: 42px;
         color: #fff;
       }
     }
 
     .brand-title {
-      margin: 0 0 4px;
-      font-size: 28px;
+      margin: 0;
+      font-size: 40px;
       font-weight: 700;
       color: #1a237e;
       letter-spacing: -0.5px;
+      line-height: 1.1;
     }
 
     .brand-subtitle {
-      margin: 0;
+      margin-top: 8px;
+      margin-bottom: 0;
       font-size: 13px;
       color: rgba(0,0,0,0.54);
       letter-spacing: 0.2px;
@@ -120,6 +124,13 @@ html, body {
   }
 }
 
+.auth-header-card {
+  display: flex;
+  justify-content: center;
+  padding-top: 24px !important;
+  padding-bottom: 8px !important;
+}
+
 /* ── Shell layout ──────────────────────────────────────────────────────────── */
 .sidenav-container {
   height: 100%;
@@ -131,13 +142,86 @@ html, body {
   color: #fff;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Material projects sidebar content into this inner container, which is the
+     element that actually scrolls. Kill horizontal overflow here and give the
+     vertical scrollbar a thin, rounded, modern look. */
+  .mat-drawer-inner-container {
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+
+    &::-webkit-scrollbar {
+      width: 7px;
+      height: 0;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.38);
+    }
+  }
+}
+
+/* Collapsed icon-rail (desktop only). Content margin is overridden to follow the
+   rail width — Angular Material sets it inline, so !important is required to animate. */
+.mat-sidenav-content {
+  transition: margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mat-sidenav-content.content-collapsed {
+  margin-left: 76px !important;
+}
+
+.sidenav.collapsed {
+  width: 76px;
+
+  .brand-info { display: none; }
+  .sidenav-brand { justify-content: center; gap: 0; padding: 12px 0; }
+
+  .nav-section-label {
+    font-size: 0;
+    padding: 10px 0 6px;
+    text-align: center;
+    &::after {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.218);
+    }
+  }
+
+  .mat-mdc-list-item {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    justify-content: center;
+  }
+
+  /* Only the icon remains; hide the label container so the icon centres in the rail. */
+  .mdc-list-item__content { display: none; }
+  .mdc-list-item__primary-text { display: none; }
+  .mat-mdc-list-item-icon,
+  .mdc-list-item__start {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
 }
 
 .sidenav-brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
+  padding: 12px 16px;
   border-bottom: 1px solid rgba(255,255,255,0.1);
 
   .brand-logo {
@@ -174,7 +258,7 @@ html, body {
 }
 
 .nav-section-label {
-  padding: 14px 16px 4px;
+  padding: 9px 16px 3px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -186,14 +270,14 @@ html, body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 8px 0 0;
+  padding: 4px 0 0;
 }
 
 .sidenav-spacer { flex: 1; }
 
 .sidenav mat-list-item {
   color: rgba(255,255,255,0.72);
-  height: 42px !important;
+  height: 40px !important;
   margin: 1px 8px;
   border-radius: 6px;
   transition: background 0.15s;
@@ -222,31 +306,171 @@ html, body {
 
 .sidenav-logout {
   border-top: 1px solid rgba(255,255,255,0.1);
-  padding: 8px;
-  margin-bottom: 4px;
+  padding: 6px 8px;
+  margin-bottom: 2px;
 }
 
-/* ── Top toolbar ───────────────────────────────────────────────────────────── */
+/* ── Top navigation bar ────────────────────────────────────────────────────── */
 .top-toolbar {
   position: sticky;
   top: 0;
   z-index: 100;
-  height: 56px !important;
+  height: 60px !important;
+  gap: 6px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.18) !important;
 
   .toolbar-spacer { flex: 1; }
 
-  .toolbar-user {
+  .toolbar-icon-btn { color: #fff !important; }
+
+  .toolbar-brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    margin-right: 4px;
+
+    &__logo { color: #fff; }
+
+    &__name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: #fff;
+    }
+  }
+
+  /* Global search — pill input on the primary bar */
+  .navbar-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+    margin-left: 8px;
+    width: 100%;
+    max-width: 340px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.16);
+    transition: background 0.2s, max-width 0.2s;
+
+    &:focus-within { background: rgba(255, 255, 255, 0.26); }
+
+    mat-icon { color: rgba(255, 255, 255, 0.85); font-size: 20px; width: 20px; height: 20px; }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: #fff;
+      font-size: 14px;
+      font-family: inherit;
+
+      &::placeholder { color: rgba(255, 255, 255, 0.7); }
+    }
+  }
+
+  /* Account trigger — just the avatar (identity details live in the dropdown) */
+  .toolbar-user {
+    color: #fff;
+
+    .user-avatar { margin: 0 auto; }
   }
 
   .user-email {
     font-size: 14px;
     opacity: 0.9;
     letter-spacing: 0.1px;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+}
+
+/* Notifications placeholder panel (inside mat-menu) */
+.notif-panel {
+  width: 280px;
+
+  &__header {
+    padding: 14px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(0,0,0,0.8);
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 28px 16px;
+    color: rgba(0,0,0,0.42);
+    font-size: 13px;
+
+    mat-icon { font-size: 32px; width: 32px; height: 32px; color: rgba(0,0,0,0.18); }
+  }
+}
+
+/* User dropdown header */
+.user-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+
+  &__info { display: flex; flex-direction: column; min-width: 0; }
+
+  &__name {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(0,0,0,0.85);
+  }
+
+  &__email {
+    font-size: 12px;
+    color: rgba(0,0,0,0.5);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+  }
+
+  /* Role pill — indigo for members, amber for librarians (matches app role colours) */
+  &__role {
+    align-self: flex-start;
+    margin-top: 8px;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: rgba(63,81,181,0.1);
+    color: #3f51b5;
+
+    &.librarian {
+      background: rgba(245,124,0,0.12);
+      color: #e65100;
+    }
+  }
+}
+
+/* Account dropdown panel — subtle themed hover on items */
+.user-menu {
+  .mat-mdc-menu-item:hover:not([disabled]) {
+    background: rgba(63,81,181,0.08);
+  }
+}
+
+.user-avatar--lg {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+  background: #3f51b5;
+  border-color: transparent;
 }
 
 .user-avatar {
@@ -285,7 +509,7 @@ html, body {
 /* ── Page content area ─────────────────────────────────────────────────────── */
 .content-area {
   padding: 28px 32px;
-  max-width: 1280px;
+  max-width: 1440px;
   margin: 0 auto;
 }
 
@@ -440,73 +664,95 @@ html, body {
   strong { color: #e65100; }
 }
 
-/* ── Dashboard welcome ─────────────────────────────────────────────────────── */
-.dashboard-welcome {
+/* ── Dashboard welcome hero ────────────────────────────────────────────────── */
+.welcome-hero {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 28px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid rgba(0,0,0,0.08);
-  flex-wrap: wrap;
   gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+  padding: 28px 32px;
+  border-radius: 16px;
+  color: #fff;
+  background: #4c5585;;
+  box-shadow: 0 10px 28px rgba(63,81,181,0.28);
 
-  .welcome-text {
+  &.librarian {
+    background: #3f51b5;
+    box-shadow: 0 10px 28px rgba(26,35,126,0.30);
+  }
+
+  &__text {
     h2 {
-      margin: 0 0 4px;
-      font-size: 24px;
-      font-weight: 600;
-      color: rgba(0,0,0,0.87);
-      letter-spacing: -0.3px;
+      margin: 0 0 6px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      line-height: 1.15;
     }
     p {
       margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
       font-size: 14px;
-      color: rgba(0,0,0,0.54);
+      opacity: 0.92;
+
+      mat-icon { font-size: 16px; width: 16px; height: 16px; }
     }
   }
 
-  .welcome-badge {
+  &__badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 14px;
-    background: rgba(63,81,181,0.07);
-    border: 1px solid rgba(63,81,181,0.2);
-    border-radius: 20px;
+    padding: 8px 16px;
+    border-radius: 24px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
     font-size: 13px;
-    color: #3f51b5;
-    font-weight: 500;
+    font-weight: 600;
     white-space: nowrap;
 
-    mat-icon { font-size: 16px; width: 16px; height: 16px; }
-
-    &.librarian {
-      background: rgba(245,124,0,0.07);
-      border-color: rgba(245,124,0,0.25);
-      color: #e65100;
-    }
+    mat-icon { font-size: 18px; width: 18px; height: 18px; }
   }
 }
 
 /* ── Dashboard metric grid ─────────────────────────────────────────────────── */
 .metric-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  margin-bottom: 32px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-bottom: 34px;
 }
 
 .metric-card {
-  border-radius: 8px !important;
+  border-radius: 14px !important;
   box-shadow: 0 1px 4px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.04) !important;
-  transition: box-shadow 0.2s;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 
   &:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,0,0.05) !important;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.05) !important;
+    transform: translateY(-3px);
   }
 
-  mat-card-content { padding: 20px !important; }
+  &--clickable { cursor: pointer; }
+
+  mat-card-content { padding: 22px !important; }
+
+  mat-card-actions {
+    padding: 4px 12px 8px !important;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 13px;
+
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    }
+  }
 
   .metric-icon-wrap {
     width: 44px;
@@ -527,6 +773,26 @@ html, body {
     color: rgba(0,0,0,0.87);
     margin-bottom: 4px;
     letter-spacing: -1.5px;
+  }
+
+  /* Non-numeric values (dates) and non-loaded states use a smaller face. */
+  .metric-value--text {
+    font-size: 26px;
+    letter-spacing: -0.5px;
+  }
+
+  .metric-value--muted {
+    font-size: 26px;
+    color: rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+
+    mat-icon { font-size: 24px; width: 24px; height: 24px; }
+  }
+
+  .metric-value--error {
+    font-size: 26px;
+    color: #c62828;
   }
 
   .metric-label {
@@ -566,18 +832,38 @@ html, body {
   }
 }
 
-.quick-actions {
-  h3 {
-    font-size: 15px;
-    font-weight: 600;
-    color: rgba(0,0,0,0.7);
-    margin: 0 0 14px;
-  }
+/* ── Loading skeletons ─────────────────────────────────────────────────────── */
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg,
+    rgba(0,0,0,0.06) 25%,
+    rgba(0,0,0,0.11) 37%,
+    rgba(0,0,0,0.06) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+}
+.skeleton-value { height: 30px; width: 55%; margin: 2px 0 12px; }
+.skeleton-label { height: 13px; width: 78%; margin-bottom: 8px; }
+.skeleton-sub   { height: 11px; width: 48%; }
 
+@keyframes skeleton-shimmer {
+  0%   { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+/* ── Quick actions ─────────────────────────────────────────────────────────── */
+.quick-actions {
   .action-row {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+
+    a mat-icon {
+      margin-right: 6px;
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
   }
 }
 
@@ -672,16 +958,10 @@ html, body {
 
 /* ── Responsive ────────────────────────────────────────────────────────────── */
 
-/* Hamburger button: reset icon button default margin */
-.hamburger-btn {
-  margin-right: 4px;
-  color: #fff !important;
-}
-
-.toolbar-brand {
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
+/* Below the tablet breakpoint the inline global search is hidden to save toolbar
+   space — Search Books remains reachable from the sidebar. */
+@media (max-width: 600px) {
+  .top-toolbar .navbar-search { display: none; }
 }
 
 @media (max-width: 768px) {
@@ -717,12 +997,14 @@ html, body {
     h2 { font-size: 18px; }
   }
 
-  /* Dashboard welcome */
-  .dashboard-welcome {
+  /* Dashboard welcome hero */
+  .welcome-hero {
     flex-direction: column;
     align-items: flex-start;
+    padding: 22px 20px;
+    border-radius: 14px;
 
-    .welcome-text h2 { font-size: 19px; }
+    &__text h2 { font-size: 21px; }
   }
 
   /* Metric grid: single column on mobile */
@@ -731,10 +1013,12 @@ html, body {
     gap: 12px;
   }
 
-  /* Quick actions: stack vertically */
+  /* Quick actions: full-width stacked buttons */
   .quick-actions .action-row {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+
+    a { width: 100%; }
   }
 
   /* Tables: horizontal scroll */

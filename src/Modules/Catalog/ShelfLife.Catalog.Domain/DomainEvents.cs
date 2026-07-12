@@ -13,3 +13,7 @@ public sealed record CopyAddedEvent(
 public sealed record CopyMarkedLostEvent(
     Guid EventId, DateTimeOffset OccurredAt,
     Guid BookTitleId, Guid CopyId) : IDomainEvent;
+
+public sealed record BookArchivedEvent(
+    Guid EventId, DateTimeOffset OccurredAt,
+    Guid BookTitleId) : IDomainEvent;
