@@ -15,6 +15,9 @@ public sealed class MemberRepository : IMemberRepository
     public Task<Member?> FindByEmailAsync(string email, CancellationToken ct = default) =>
         _db.Members.FirstOrDefaultAsync(m => m.Email == email, ct);
 
+    public Task<Member?> FindByConfirmationTokenAsync(Guid token, CancellationToken ct = default) =>
+        _db.Members.FirstOrDefaultAsync(m => m.ConfirmationToken == token, ct);
+
     public async Task AddAsync(Member member, CancellationToken ct = default) =>
         await _db.Members.AddAsync(member, ct);
 }

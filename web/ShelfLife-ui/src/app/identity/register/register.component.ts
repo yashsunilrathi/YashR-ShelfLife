@@ -49,7 +49,7 @@ export class RegisterComponent {
     const { fullName, email, password } = this.form.getRawValue();
     this.auth.register({ fullName, email, password }).subscribe({
       next: () => {
-        this.snackBar.open('Account created. Please sign in.', 'Close', { duration: 4000 });
+        this.snackBar.open('Account created. Check your email to confirm, then sign in.', 'Close', { duration: 6000 });
         this.router.navigate(['/login']);
       },
       error: err => {

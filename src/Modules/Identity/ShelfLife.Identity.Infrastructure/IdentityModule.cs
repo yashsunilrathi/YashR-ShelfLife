@@ -20,6 +20,7 @@ public static class IdentityModule
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<RegisterMemberHandler>();
         services.AddScoped<LoginHandler>();
+        services.AddScoped<ConfirmEmailHandler>();
         services.AddScoped<IMembersReadModel, MembersReadModel>();
         services.AddScoped<GetMembersHandler>();
 

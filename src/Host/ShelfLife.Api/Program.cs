@@ -385,6 +385,7 @@ static async Task SeedLibrarianAsync(IServiceProvider services)
     var hash = hasher.Hash("Librarian@123");
     var librarian = Member.Register(Guid.NewGuid(), email, "ShelfLife Librarian", hash);
     librarian.AssignRole(MemberRole.Librarian);
+    librarian.ConfirmEmail(); // seed account is pre-confirmed so demo login always works
     await members.AddAsync(librarian);
     await uow.SaveChangesAsync();
 }

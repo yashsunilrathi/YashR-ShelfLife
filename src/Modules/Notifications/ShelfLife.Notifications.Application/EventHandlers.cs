@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using ShelfLife.Identity.Contracts;
 using ShelfLife.Lending.Contracts;
 using ShelfLife.SharedKernel;
 
@@ -82,6 +84,63 @@ public sealed class LoanOverdueNotificationHandler : IMessageConsumer<LoanOverdu
             message.MemberId, member,
             "Overdue Book Reminder",
             $"Your loan is overdue since {message.DueDate:dd MMM yyyy}. Please return it promptly."), ct);
+
+        await _idempotency.MarkProcessedAsync(message.EventId, ct);
+    }
+}
+
+public sealed class BookReturnedNotificationHandler : IMessageConsumer<BookReturnedEvent>
+{
+    private readonly INotificationSender _sender;
+    private readonly IIdempotencyStore _idempotency;
+    private readonly IMemberLookup _members;
+
+    public BookReturnedNotificationHandler(
+        INotificationSender sender, IIdempotencyStore idempotency, IMemberLookup members)
+    {
+        _sender = sender;
+        _idempotency = idempotency;
+        _members = members;
+    }
+
+    public async Task HandleAsync(BookReturnedEvent message, CancellationToken ct = default)
+    {
+        if (await _idempotency.HasBeenProcessedAsync(message.EventId, ct)) return;
+
+        var member = await _members.GetEmailAsync(message.MemberId, ct);
+        await _sender.SendAsync(new NotificationRequest(
+            message.MemberId, member,
+            "Book Returned",
+            "Thank you for returning your book — your loan is now closed."), ct);
+
+        await _idempotency.MarkProcessedAsync(message.EventId, ct);
+    }
+}
+
+public sealed class EmailConfirmationNotificationHandler : IMessageConsumer<MemberEmailConfirmationRequestedEvent>
+{
+    private readonly INotificationSender _sender;
+    private readonly IIdempotencyStore _idempotency;
+    private readonly IConfiguration _config;
+
+    public EmailConfirmationNotificationHandler(
+        INotificationSender sender, IIdempotencyStore idempotency, IConfiguration config)
+    {
+        _sender = sender;
+        _idempotency = idempotency;
+        _config = config;
+    }
+
+    public async Task HandleAsync(MemberEmailConfirmationRequestedEvent message, CancellationToken ct = default)
+    {
+        if (await _idempotency.HasBeenProcessedAsync(message.EventId, ct)) return;
+
+        var baseUrl = (_config["App:ApiBaseUrl"] ?? "").TrimEnd('/');
+        var link = $"{baseUrl}/api/v1/identity/confirm?token={message.Token}";
+        await _sender.SendAsync(new NotificationRequest(
+            message.MemberId, message.Email,
+            "Confirm your ShelfLife email",
+            $"Welcome to ShelfLife! Please confirm your email by opening this link:\n\n{link}\n\nThis link expires in 48 hours."), ct);
 
         await _idempotency.MarkProcessedAsync(message.EventId, ct);
     }

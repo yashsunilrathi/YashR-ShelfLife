@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Net.Mail;
 using ShelfLife.Identity.Domain;
 using ShelfLife.SharedKernel;
@@ -38,6 +39,7 @@ public sealed class RegisterMemberHandler
 
         var hash = _hasher.Hash(cmd.Password);
         var member = Member.Register(Guid.NewGuid(), cmd.Email, cmd.FullName, hash);
+        member.RequestEmailConfirmation(TimeSpan.FromHours(48)); // raises the confirmation-email event → outbox
         await _members.AddAsync(member, ct);
         await _uow.SaveChangesAsync(ct);
         return Result.Success(member.Id);
@@ -54,12 +56,14 @@ public sealed class LoginHandler
     private readonly IMemberRepository _members;
     private readonly IPasswordHasher _hasher;
     private readonly IJwtService _jwt;
+    private readonly IConfiguration _config;
 
-    public LoginHandler(IMemberRepository members, IPasswordHasher hasher, IJwtService jwt)
+    public LoginHandler(IMemberRepository members, IPasswordHasher hasher, IJwtService jwt, IConfiguration config)
     {
         _members = members;
         _hasher = hasher;
         _jwt = jwt;
+        _config = config;
     }
 
     public async Task<Result<LoginResult>> HandleAsync(LoginCommand cmd, CancellationToken ct = default)
@@ -71,7 +75,39 @@ public sealed class LoginHandler
         if (member.IsBlocked)
             return Result.Failure<LoginResult>("Account is blocked.");
 
+        // Optional email-confirmation gate — OFF by default so the app runs without SMTP.
+        // Set Identity:RequireEmailConfirmation=true (with SMTP configured) to enforce it.
+        if (_config.GetValue("Identity:RequireEmailConfirmation", false) && !member.EmailConfirmed)
+            return Result.Failure<LoginResult>("Please confirm your email address before signing in.");
+
         var token = _jwt.GenerateToken(member);
         return Result.Success(new LoginResult(token, member.Id));
+    }
+}
+
+// ── Confirm Email ─────────────────────────────────────────────────────────────
+
+public sealed record ConfirmEmailCommand(Guid Token);
+
+public sealed class ConfirmEmailHandler
+{
+    private readonly IMemberRepository _members;
+    private readonly IUnitOfWork _uow;
+
+    public ConfirmEmailHandler(IMemberRepository members, IUnitOfWork uow)
+    {
+        _members = members;
+        _uow = uow;
+    }
+
+    public async Task<Result> HandleAsync(ConfirmEmailCommand cmd, CancellationToken ct = default)
+    {
+        var member = await _members.FindByConfirmationTokenAsync(cmd.Token, ct);
+        if (member is null || !member.IsConfirmationTokenValid(cmd.Token, DateTimeOffset.UtcNow))
+            return Result.Failure("This confirmation link is invalid or has expired.");
+
+        member.ConfirmEmail();
+        await _uow.SaveChangesAsync(ct);
+        return Result.Success();
     }
 }

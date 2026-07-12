@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ShelfLife.Identity.Application\ShelfLife.Identity.Application.csproj" />
+    <ProjectReference Include="..\ShelfLife.Identity.Contracts\ShelfLife.Identity.Contracts.csproj" />
     <ProjectReference Include="..\ShelfLife.Identity.Domain\ShelfLife.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\..\..\src\Shared\ShelfLife.Infrastructure.Persistence\ShelfLife.Infrastructure.Persistence.csproj" />
   </ItemGroup>

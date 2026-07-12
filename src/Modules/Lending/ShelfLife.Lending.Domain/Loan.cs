@@ -116,7 +116,13 @@ public sealed class Loan : AggregateRoot<Guid>
         return due;
     }
 
-    public void MarkOverdue() => Status = LoanStatus.Overdue;
+    public void MarkOverdue()
+    {
+        Status = LoanStatus.Overdue;
+        Raise(new LoanOverdueDomainEvent(
+            Guid.NewGuid(), DateTimeOffset.UtcNow,
+            Id, MemberId, BookTitleId, Period.DueDate));
+    }
 
     public void RecordReminderSent() => ReminderSentAt = DateTimeOffset.UtcNow;
 }

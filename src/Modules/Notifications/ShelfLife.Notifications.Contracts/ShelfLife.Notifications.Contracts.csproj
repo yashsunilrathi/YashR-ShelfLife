@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Lending\ShelfLife.Lending.Contracts\ShelfLife.Lending.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\ShelfLife.Identity.Contracts\ShelfLife.Identity.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

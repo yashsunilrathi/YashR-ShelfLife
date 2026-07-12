@@ -28,10 +28,19 @@ namespace ShelfLife.Identity.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ConfirmationToken")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ConfirmationTokenExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("bit");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -101,7 +110,7 @@ namespace ShelfLife.Identity.Infrastructure.Migrations
 
                     b.HasIndex("OriginalMessageId");
 
-                    b.ToTable("DeadLetterMessages");
+                    b.ToTable("DeadLetterMessages", (string)null);
                 });
 
             modelBuilder.Entity("ShelfLife.Infrastructure.Outbox.OutboxMessage", b =>

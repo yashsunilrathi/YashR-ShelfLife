@@ -19,6 +19,14 @@ public sealed class LoanPeriod : ValueObject
         return new LoanPeriod(borrowedAt, borrowedAt.AddDays(loanDays));
     }
 
+    // Overload for a precise duration so the loan period can be configured (e.g. minutes)
+    // for testing/demos without changing the day-based production default.
+    public static LoanPeriod Create(DateTimeOffset borrowedAt, TimeSpan duration)
+    {
+        if (duration <= TimeSpan.Zero) throw new ArgumentException("Loan duration must be positive.");
+        return new LoanPeriod(borrowedAt, borrowedAt.Add(duration));
+    }
+
     public bool IsOverdue(DateTimeOffset now) => now > DueDate;
 
     protected override IEnumerable<object?> GetEqualityComponents()

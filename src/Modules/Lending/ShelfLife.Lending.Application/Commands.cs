@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using ShelfLife.Catalog.Domain;
 using ShelfLife.Lending.Domain;
 using ShelfLife.SharedKernel;
@@ -14,12 +15,14 @@ public sealed class BorrowBookHandler
     private readonly ILoanRepository _loans;
     private readonly IBookTitleRepository _books;
     private readonly IUnitOfWork _uow;
+    private readonly IConfiguration _config;
 
-    public BorrowBookHandler(ILoanRepository loans, IBookTitleRepository books, IUnitOfWork uow)
+    public BorrowBookHandler(ILoanRepository loans, IBookTitleRepository books, IUnitOfWork uow, IConfiguration config)
     {
         _loans = loans;
         _books = books;
         _uow = uow;
+        _config = config;
     }
 
     public async Task<Result<BorrowBookResult>> HandleAsync(BorrowBookCommand cmd, CancellationToken ct = default)
@@ -36,7 +39,11 @@ public sealed class BorrowBookHandler
             : book.GetAvailableCopy();
         if (copy is null) return Result.Failure<BorrowBookResult>("No copy available. Place a hold instead.");
 
-        var period = LoanPeriod.Create(DateTimeOffset.UtcNow);
+        // Loan period defaults to 14 days; Lending:LoanPeriodMinutes overrides it (testing/demos).
+        var overrideMinutes = _config.GetValue("Lending:LoanPeriodMinutes", 0);
+        var period = overrideMinutes > 0
+            ? LoanPeriod.Create(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(overrideMinutes))
+            : LoanPeriod.Create(DateTimeOffset.UtcNow);
         var loan = Loan.Create(Guid.NewGuid(), cmd.MemberId, cmd.BookTitleId, copy.Id, period);
         book.LoanCopy(copy.Id, loan.Id);
 
@@ -242,5 +249,40 @@ public sealed class ExpireReadyHoldsHandler
             await _processHoldQueue.HandleAsync(new ProcessHoldQueueCommand(titleId), ct);
 
         return freedTitleIds.Count;
+    }
+}
+
+// ── Send Overdue Reminders ──────────────────────────────────────────────────────
+// Shared overdue-scan logic. Any Active loan past its due date that has not yet been
+// reminded is marked Overdue (which raises LoanOverdueDomainEvent → outbox → notification
+// + insights pipeline) and stamped so it is reminded exactly once. Hosted both in-process
+// by the API (OverdueReminderHostedService) and by the standalone ShelfLife.OverdueWorker.
+
+public sealed class SendOverdueRemindersHandler
+{
+    private readonly ILoanRepository _loans;
+    private readonly IUnitOfWork _uow;
+
+    public SendOverdueRemindersHandler(ILoanRepository loans, IUnitOfWork uow)
+    {
+        _loans = loans;
+        _uow = uow;
+    }
+
+    /// <summary>Returns the number of overdue reminders raised.</summary>
+    public async Task<int> HandleAsync(CancellationToken ct = default)
+    {
+        var overdue = await _loans.GetOverdueLoansAsync(ct);
+        if (overdue.Count == 0)
+            return 0;
+
+        foreach (var loan in overdue)
+        {
+            loan.MarkOverdue();        // status → Overdue + raises LoanOverdueDomainEvent
+            loan.RecordReminderSent(); // stamp so this loan is never reminded again
+        }
+
+        await _uow.SaveChangesAsync(ct);
+        return overdue.Count;
     }
 }

@@ -17,3 +17,7 @@ public sealed record HoldPlacedDomainEvent(
 public sealed record HoldReadyDomainEvent(
     Guid EventId, DateTimeOffset OccurredAt,
     Guid HoldId, Guid MemberId, Guid BookTitleId, DateTimeOffset ExpiresAt) : IDomainEvent;
+
+public sealed record LoanOverdueDomainEvent(
+    Guid EventId, DateTimeOffset OccurredAt,
+    Guid LoanId, Guid MemberId, Guid BookTitleId, DateTimeOffset DueDate) : IDomainEvent;

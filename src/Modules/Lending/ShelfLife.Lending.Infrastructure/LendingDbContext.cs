@@ -52,6 +52,9 @@ public sealed class LendingDbContext : ShelfLifeDbContext
         LoanReturnedDomainEvent e => Wrap("shelflife.lending.book-returned", nameof(BookReturnedEvent),
             new BookReturnedEvent(e.EventId, e.OccurredAt, e.LoanId, e.MemberId, e.BookTitleId, e.CopyId)),
 
+        LoanOverdueDomainEvent e => Wrap("shelflife.lending.loan-overdue", nameof(LoanOverdueEvent),
+            new LoanOverdueEvent(e.EventId, e.OccurredAt, e.LoanId, e.MemberId, e.BookTitleId, e.DueDate)),
+
         HoldReadyDomainEvent e => Wrap("shelflife.lending.hold-ready", nameof(HoldReadyEvent),
             new HoldReadyEvent(e.EventId, e.OccurredAt, e.HoldId, e.MemberId, e.BookTitleId, e.ExpiresAt)),
 

@@ -23,6 +23,8 @@ public static class LendingModule
         services.AddScoped<ProcessHoldQueueHandler>();
         services.AddScoped<ExpireReadyHoldsHandler>();
         services.AddHostedService<HoldExpiryWorker>();
+        services.AddScoped<SendOverdueRemindersHandler>();
+        services.AddHostedService<OverdueReminderHostedService>();
         services.AddScoped<ILoansReadModel, LoansReadModel>();
         services.AddScoped<GetLoansHandler>();
         services.AddScoped<IHoldsReadModel, HoldsReadModel>();

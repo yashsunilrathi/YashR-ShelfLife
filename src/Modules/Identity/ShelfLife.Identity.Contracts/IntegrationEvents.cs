@@ -8,3 +8,11 @@ public sealed record MemberRegisteredEvent(
     Guid MemberId,
     string Email,
     string FullName) : IDomainEvent;
+
+public sealed record MemberEmailConfirmationRequestedEvent(
+    Guid EventId,
+    DateTimeOffset OccurredAt,
+    Guid MemberId,
+    string Email,
+    string FullName,
+    Guid Token) : IDomainEvent;

@@ -20,6 +20,8 @@ public static class NotificationsModule
         services.AddScoped<BookBorrowedNotificationHandler>();
         services.AddScoped<HoldReadyNotificationHandler>();
         services.AddScoped<LoanOverdueNotificationHandler>();
+        services.AddScoped<BookReturnedNotificationHandler>();
+        services.AddScoped<EmailConfirmationNotificationHandler>();
         services.AddHostedService<NotificationDispatchWorker>();
 
         return services;

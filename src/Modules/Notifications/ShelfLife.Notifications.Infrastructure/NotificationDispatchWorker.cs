@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ShelfLife.Identity.Contracts;
 using ShelfLife.Lending.Contracts;
 using ShelfLife.Notifications.Application;
 using System.Text.Json;
@@ -15,8 +16,10 @@ public sealed class NotificationDispatchWorker : BackgroundService
     private static readonly HashSet<string> NotificationTopics =
     [
         "shelflife.lending.book-borrowed",
+        "shelflife.lending.book-returned",
         "shelflife.lending.hold-ready",
-        "shelflife.lending.loan-overdue"
+        "shelflife.lending.loan-overdue",
+        "shelflife.identity.email-confirmation-requested"
     ];
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -87,6 +90,12 @@ public sealed class NotificationDispatchWorker : BackgroundService
                     await sp.GetRequiredService<BookBorrowedNotificationHandler>().HandleAsync(borrowed, ct);
                 break;
 
+            case "shelflife.lending.book-returned":
+                var returned = JsonSerializer.Deserialize<BookReturnedEvent>(payload);
+                if (returned is not null)
+                    await sp.GetRequiredService<BookReturnedNotificationHandler>().HandleAsync(returned, ct);
+                break;
+
             case "shelflife.lending.hold-ready":
                 var holdReady = JsonSerializer.Deserialize<HoldReadyEvent>(payload);
                 if (holdReady is not null)
@@ -97,6 +106,12 @@ public sealed class NotificationDispatchWorker : BackgroundService
                 var overdue = JsonSerializer.Deserialize<LoanOverdueEvent>(payload);
                 if (overdue is not null)
                     await sp.GetRequiredService<LoanOverdueNotificationHandler>().HandleAsync(overdue, ct);
+                break;
+
+            case "shelflife.identity.email-confirmation-requested":
+                var confirm = JsonSerializer.Deserialize<MemberEmailConfirmationRequestedEvent>(payload);
+                if (confirm is not null)
+                    await sp.GetRequiredService<EmailConfirmationNotificationHandler>().HandleAsync(confirm, ct);
                 break;
 
             default:

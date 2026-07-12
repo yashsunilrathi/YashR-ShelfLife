@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Serilog;
+using ShelfLife.Lending.Application;
 using ShelfLife.Lending.Infrastructure;
 using ShelfLife.OverdueWorker;
 
@@ -42,6 +43,7 @@ builder.Services.AddScoped<ShelfLife.Lending.Domain.ILoanRepository, LoanReposit
 builder.Services.AddScoped<ShelfLife.SharedKernel.IUnitOfWork>(sp =>
     (ShelfLife.SharedKernel.IUnitOfWork)sp.GetRequiredService<LendingDbContext>());
 
+builder.Services.AddScoped<SendOverdueRemindersHandler>();
 builder.Services.AddHostedService<OverdueReminderWorker>();
 
 var host = builder.Build();
